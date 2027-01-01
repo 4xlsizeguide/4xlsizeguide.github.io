@@ -72,4 +72,34 @@ document.querySelectorAll("button").forEach(function(b){
   var t="4XL size guide: https://4xlsizeguide.github.io/";
   if(navigator.clipboard)navigator.clipboard.writeText(t);b.textContent="Copied";});
 });
+// header dropdowns + mobile menu
+document.querySelectorAll('button[aria-controls^="menu-"],button[aria-controls="mobile-nav"]').forEach(function(b){
+ b.addEventListener("click",function(e){e.stopPropagation();var p=document.getElementById(b.getAttribute("aria-controls"));if(!p)return;
+  var open=p.hidden;
+  document.querySelectorAll('[id^="menu-"],#mobile-nav').forEach(function(x){x.hidden=true});
+  document.querySelectorAll('button[aria-expanded]').forEach(function(x){x.setAttribute("aria-expanded","false")});
+  p.hidden=!open;b.setAttribute("aria-expanded",open?"true":"false");});
+});
+document.addEventListener("click",function(e){if(!e.target.closest("header")){document.querySelectorAll('[id^="menu-"]').forEach(function(x){x.hidden=true})}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")document.querySelectorAll('[id^="menu-"],#mobile-nav').forEach(function(x){x.hidden=true})});
+document.querySelectorAll('#mobile-nav a').forEach(function(a){a.addEventListener("click",function(){document.getElementById("mobile-nav").hidden=true})});
+// men/women tabs
+var tabs=[document.getElementById("tab-men"),document.getElementById("tab-women")];
+tabs.forEach(function(t){if(!t)return;t.addEventListener("click",function(){
+ tabs.forEach(function(x){var on=x===t;x.setAttribute("aria-selected",on?"true":"false");x.tabIndex=on?0:-1;
+  x.classList.toggle("bg-card",on);x.classList.toggle("text-primary",on);x.classList.toggle("shadow-soft",on);
+  var p=document.getElementById(x.getAttribute("aria-controls"));if(p){p.hidden=!on;p.style.display=on?"":"none"}});});});
+// brand comparison
+var DATA={carhartt:["Carhartt 4XL",58,60,52,54,58,60],"target-men":["Target men 4XL",58,60,55,58,54,56],manyavar:["Manyavar kurta 4XL",48,48,46.5,46.5,48,48],nike:["Nike 4X",55.5,59.5,50,54.5,59.5,63],"target-women":["Target women 4X",56.5,58.5,52,54.5,60.5,62.5],"plussize-pk":["PlusSize.pk 4XL",50,54,44,48,52,56]};
+var sa=document.querySelector('select[id$="-a"]'),sb=document.querySelector('select[id$="-b"]');
+function compare(){if(!sa||!sb)return;var A=DATA[sa.value],B=DATA[sb.value];if(!A||!B)return;
+ var sec=sa.closest("section")||document;var live=sec.querySelector('[aria-live="polite"]');if(!live)return;
+ var d=Math.round(Math.abs(A[1]-B[1])*10)/10;
+ live.innerHTML='<section aria-label="Brand comparison result" class="overflow-hidden rounded-3xl border-2 border-primary bg-card"><div class="flex flex-col gap-3 bg-primary p-5 text-primary-foreground sm:p-7"><p class="text-xs font-semibold uppercase tracking-widest">Brand comparison, body sizes in inches</p><p class="font-serif text-5xl font-semibold leading-none">'+d+' in apart</p><p>'+A[0]+' chest starts at '+A[1]+' in, '+B[0]+' at '+B[1]+' in. Same label, different body.</p></div><div class="p-5 sm:p-7"><ul class="flex flex-col gap-1.5 text-base"><li><b>'+A[0]+':</b> chest '+A[1]+' to '+A[2]+', waist '+A[3]+' to '+A[4]+', hip '+A[5]+' to '+A[6]+' in</li><li><b>'+B[0]+':</b> chest '+B[1]+' to '+B[2]+', waist '+B[3]+' to '+B[4]+', hip '+B[5]+' to '+B[6]+' in</li></ul><p><b>Next step:</b> buy by your inches, not by the label.</p></div></section>';}
+if(sa&&sb){sa.addEventListener("change",compare);sb.addEventListener("change",compare)}
+// converter unit buttons + garment/report form submit guard
+document.querySelectorAll("button").forEach(function(b){
+ if(b.textContent.trim()==="Inches"&&inch)b.addEventListener("click",function(){inch.focus();inch.select()});
+ if(b.textContent.trim()==="cm"&&cm)b.addEventListener("click",function(){cm.focus();cm.select()});});
+document.querySelectorAll("form").forEach(function(f){f.addEventListener("submit",function(e){e.preventDefault()})});
 })();
