@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://4xlsizeguide.github.io/sitemap.xml
