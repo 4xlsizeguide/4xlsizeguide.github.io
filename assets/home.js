@@ -80,9 +80,10 @@ var body=document.querySelector('input[id$="-body"]'),gar=document.querySelector
 document.querySelectorAll("button").forEach(function(b){
  if(/Check this garment/.test(b.textContent))b.addEventListener("click",function(e){e.preventDefault();
   if(!body||!gar)return;var a=parseFloat(body.value),g2=parseFloat(gar.value);
-  var mode=val("mode")||"flat",full=mode==="flat"?g2*2:g2,d=Math.round((full-a)*10)/10;
+  var mode=val("mode")||"flat",type=val("type")||"kurta",full=mode==="flat"?g2*2:g2,d=Math.round((full-a)*10)/10;
+  var advice=type==="kurta"?"A kurta needs 6 to 8 in of extra room over your chest for a comfortable regular fit, less will feel tight when you sit or raise your arms.":"2 to 4 in is a regular fit for most tops.";
   var msg=!(a>0&&g2>0)?"Enter both numbers to see the extra room.":
-   d<0?"Too small: garment chest "+full+" in is "+(-d)+" in less than your chest. Pick a bigger size.":
+   d<0?"Too small: garment chest "+full+" in is "+(-d)+" in less than your chest. Pick a bigger size. "+advice:
    "Extra room: "+d+" in (garment chest "+full+" in). 2 to 4 in is a regular fit for most tops.";
   var host=b.closest("article");var live=host?host.querySelector('[aria-live="polite"]'):null;
   if(live){live.innerHTML='<p data-fit-result class="rounded-2xl border-2 border-primary bg-card p-4 text-base font-medium">'+msg+"</p>";live.scrollIntoView({behavior:"smooth",block:"nearest"});}});
@@ -134,7 +135,7 @@ if(sa&&sb){sa.addEventListener("change",compare);sb.addEventListener("change",co
   heads.forEach(function(th){th.textContent=th.textContent.replace(/\((in|cm)\)/,"("+u+")")});
   cells.forEach(function(c,i){if(u==="in"){c.innerHTML=orig[i];return}
    c.innerHTML=orig[i].replace(/(\d+(?:\.\d+)?)(\s*[–-]\s*)(\d+(?:\.\d+)?)/g,function(m,a,s,b){
-    return (Math.round(a*2.54*10)/10)+s+(Math.round(b*2.54*10)/10);});});}
+    return (Math.round(a*2.54*10)/10)+s+(Math.round(b*2.54*10)/10);}).replace(/(Body|Garment)(\s*(?:<!-- -->)?\s*)(\d+(?:\.\d+)?)/g,function(m,label,sep,v){return label+sep+(Math.round(v*2.54*10)/10);});});}
  btns.forEach(function(b){b.addEventListener("click",function(){setUnit(b.textContent.trim()==="cm"?"cm":"in")})});})();
 document.querySelectorAll("form").forEach(function(f){f.addEventListener("submit",function(e){e.preventDefault()})});
 })();
