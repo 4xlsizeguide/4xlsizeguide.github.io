@@ -15,6 +15,18 @@ document.querySelectorAll('input[type="radio"].sr-only').forEach(function(r){
  });
 });
 var form=$("#calculator form");
+var prevUnit="in";
+function setRadio(suffix,value){var r=document.querySelector('input[name$="-'+suffix+'"][value="'+value+'"]');if(r&&!r.checked){r.checked=true;r.dispatchEvent(new Event("change",{bubbles:true}))}}
+function syncCalcLabels(){if(!form)return;var g=val("gender")||"men",u=val("unit")||"in";
+ var chest=document.querySelector('input[id$="-chest"]');
+ if(chest){var lab=form.querySelector('label[for="'+chest.id+'"]');if(lab)lab.firstChild.textContent=g==="women"?"Bust":"Chest";}
+ form.querySelectorAll('input[id$="-chest"],input[id$="-waist"],input[id$="-hip"]').forEach(function(i){var sp=i.parentElement.querySelector("span");if(sp)sp.textContent=u;});}
+document.querySelectorAll('input[name$="-gender"]').forEach(function(r){r.addEventListener("change",syncCalcLabels)});
+document.querySelectorAll('input[name$="-unit"]').forEach(function(r){r.addEventListener("change",function(){
+ var u=r.value;if(u===prevUnit)return;
+ if(form)form.querySelectorAll('input[id$="-chest"],input[id$="-waist"],input[id$="-hip"]').forEach(function(i){var v=parseFloat(i.value);if(v>0)i.value=Math.round((u==="cm"?v*2.54:v/2.54)*10)/10;});
+ prevUnit=u;syncCalcLabels();});});
+syncCalcLabels();
 function calc(){
  if(!form)return;
  var g=val("gender")||"men",u=val("unit")||"in";
@@ -47,30 +59,41 @@ function calc(){
 if(form){form.addEventListener("submit",function(e){e.preventDefault();calc()});
  form.querySelectorAll('button[type="button"]').forEach(function(b){
   b.addEventListener("click",function(){
-   if(/Clear/.test(b.textContent)){form.querySelectorAll('input[id]').forEach(function(i){i.value=""})}
-   else{var set=function(k,v){var e=document.querySelector('input[id$="-'+k+'"]');if(e)e.value=v};
+   if(/Clear/.test(b.textContent)){form.querySelectorAll('input[id]').forEach(function(i){i.value=""});
+    var out=form.parentElement.querySelector('[aria-live="polite"]');if(out)out.innerHTML='<p class="rounded-3xl border bg-card p-5 text-base">Cleared. Add your measurements and press Calculate my size.</p>';}
+   else{setRadio("gender","men");prevUnit=val("unit")||"in";setRadio("unit","in");prevUnit="in";syncCalcLabels();
+    var set=function(k,v){var e=document.querySelector('input[id$="-'+k+'"]');if(e)e.value=v};
     set("chest",59);set("waist",53);set("hip",58);calc();}
   });});}
 // inches <-> cm converter
 var inch=document.querySelector('input[id$="-in"]'),cm=document.querySelector('input[id$="-cm"]');
-if(inch&&cm){inch.addEventListener("input",function(){var v=parseFloat(inch.value);cm.value=v>=0?Math.round(v*2.54*100)/100:""});
- cm.addEventListener("input",function(){var v=parseFloat(cm.value);inch.value=v>=0?Math.round(v/2.54*100)/100:""});}
+function convSummary(){var sec=document.getElementById("size-converter");if(!sec||!inch||!cm)return;
+ var ps=sec.querySelectorAll("p");var sum=null,live=null;
+ ps.forEach(function(p){if(/in = .* cm/.test(p.textContent))sum=p;if(p.getAttribute("aria-live"))live=p;});
+ var a=parseFloat(inch.value),c=parseFloat(cm.value);
+ if(sum)sum.textContent=(a>=0?a:"")+" in = "+(c>=0?c:"")+" cm";
+ if(live)live.textContent=(a>=0?a:"")+" inches equals "+(c>=0?c:"")+" centimetres";}
+if(inch&&cm){inch.addEventListener("input",function(){var v=parseFloat(inch.value);cm.value=v>=0?Math.round(v*2.54*10)/10:"";convSummary()});
+ cm.addEventListener("input",function(){var v=parseFloat(cm.value);inch.value=v>=0?Math.round(v/2.54*100)/100:"";convSummary()});}
 // garment checker: body + garment inputs, result near button
 var body=document.querySelector('input[id$="-body"]'),gar=document.querySelector('input[id$="-garment"]');
 document.querySelectorAll("button").forEach(function(b){
- if(/Check this garment/.test(b.textContent))b.addEventListener("click",function(){
+ if(/Check this garment/.test(b.textContent))b.addEventListener("click",function(e){e.preventDefault();
   if(!body||!gar)return;var a=parseFloat(body.value),g2=parseFloat(gar.value);
   var mode=val("mode")||"flat",full=mode==="flat"?g2*2:g2,d=Math.round((full-a)*10)/10;
   var msg=!(a>0&&g2>0)?"Enter both numbers to see the extra room.":
    d<0?"Too small: garment chest "+full+" in is "+(-d)+" in less than your chest. Pick a bigger size.":
    "Extra room: "+d+" in (garment chest "+full+" in). 2 to 4 in is a regular fit for most tops.";
-  var p=b.parentElement.querySelector("[data-fit-result]");
-  if(!p){p=document.createElement("p");p.setAttribute("data-fit-result","");p.className="text-base font-medium";b.parentElement.appendChild(p)}
-  p.textContent=msg;});
+  var host=b.closest("article");var live=host?host.querySelector('[aria-live="polite"]'):null;
+  if(live){live.innerHTML='<p data-fit-result class="rounded-2xl border-2 border-primary bg-card p-4 text-base font-medium">'+msg+"</p>";live.scrollIntoView({behavior:"smooth",block:"nearest"});}});
  if(/Print or save/.test(b.textContent))b.addEventListener("click",function(){window.print()});
- if(/Copy my report/.test(b.textContent))b.addEventListener("click",function(){
-  var t="4XL size guide: https://4xlsizeguide.github.io/";
-  if(navigator.clipboard)navigator.clipboard.writeText(t);b.textContent="Copied";});
+ if(/Copy my report/.test(b.textContent))b.addEventListener("click",function(e){e.preventDefault();
+  var f=b.closest("form");var sel=f?f.querySelector("select"):null;var ta=f?f.querySelector("textarea"):null;
+  var brand=sel?sel.options[sel.selectedIndex].text:"";var details=ta?ta.value.trim():"";
+  var t="4XL Size Guide report\nBrand: "+brand+"\nWhat looks wrong: "+(details||"(no details added)")+"\nPage: https://4xlsizeguide.github.io/";
+  var done=function(){var st=f?f.querySelector('[aria-live="polite"]'):null;if(st)st.textContent="Report copied. Paste it where you contact us.";};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback()})}else fallback();
+  function fallback(){var x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();try{document.execCommand("copy")}catch(err){}x.remove();done()}});
 });
 // header dropdowns + mobile menu
 document.querySelectorAll('button[aria-controls^="menu-"],button[aria-controls="mobile-nav"]').forEach(function(b){
