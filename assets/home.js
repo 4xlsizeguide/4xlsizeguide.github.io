@@ -120,9 +120,21 @@ function compare(){if(!sa||!sb)return;var A=DATA[sa.value],B=DATA[sb.value];if(!
  var d=Math.round(Math.abs(A[1]-B[1])*10)/10;
  live.innerHTML='<section aria-label="Brand comparison result" class="overflow-hidden rounded-3xl border-2 border-primary bg-card"><div class="flex flex-col gap-3 bg-primary p-5 text-primary-foreground sm:p-7"><p class="text-xs font-semibold uppercase tracking-widest">Brand comparison, body sizes in inches</p><p class="font-serif text-5xl font-semibold leading-none">'+d+' in apart</p><p>'+A[0]+' chest starts at '+A[1]+' in, '+B[0]+' at '+B[1]+' in. Same label, different body.</p></div><div class="p-5 sm:p-7"><ul class="flex flex-col gap-1.5 text-base"><li><b>'+A[0]+':</b> chest '+A[1]+' to '+A[2]+', waist '+A[3]+' to '+A[4]+', hip '+A[5]+' to '+A[6]+' in</li><li><b>'+B[0]+':</b> chest '+B[1]+' to '+B[2]+', waist '+B[3]+' to '+B[4]+', hip '+B[5]+' to '+B[6]+' in</li></ul><p><b>Next step:</b> buy by your inches, not by the label.</p></div></section>';}
 if(sa&&sb){sa.addEventListener("change",compare);sb.addEventListener("change",compare)}
-// converter unit buttons + garment/report form submit guard
-document.querySelectorAll("button").forEach(function(b){
- if(b.textContent.trim()==="Inches"&&inch)b.addEventListener("click",function(){inch.focus();inch.select()});
- if(b.textContent.trim()==="cm"&&cm)b.addEventListener("click",function(){cm.focus();cm.select()});});
+// size-chart Inches/cm toggle: convert table ranges + headers
+(function(){var sec=document.getElementById("size-chart");if(!sec)return;
+ var btns=sec.querySelectorAll('button[aria-pressed]');if(btns.length<2)return;
+ var cells=sec.querySelectorAll("tbody td");var heads=sec.querySelectorAll("thead th");
+ var orig=[];cells.forEach(function(c){orig.push(c.innerHTML)});
+ var unit="in";
+ function setUnit(u){if(u===unit)return;unit=u;
+  btns.forEach(function(b){var on=(b.textContent.trim()==="cm")===(u==="cm");
+   b.setAttribute("aria-pressed",on?"true":"false");
+   b.classList.toggle("bg-card",on);b.classList.toggle("text-primary",on);
+   b.classList.toggle("shadow-soft",on);b.classList.toggle("text-muted-foreground",!on);});
+  heads.forEach(function(th){th.textContent=th.textContent.replace(/\((in|cm)\)/,"("+u+")")});
+  cells.forEach(function(c,i){if(u==="in"){c.innerHTML=orig[i];return}
+   c.innerHTML=orig[i].replace(/(\d+(?:\.\d+)?)(\s*[–-]\s*)(\d+(?:\.\d+)?)/g,function(m,a,s,b){
+    return (Math.round(a*2.54*10)/10)+s+(Math.round(b*2.54*10)/10);});});}
+ btns.forEach(function(b){b.addEventListener("click",function(){setUnit(b.textContent.trim()==="cm"?"cm":"in")})});})();
 document.querySelectorAll("form").forEach(function(f){f.addEventListener("submit",function(e){e.preventDefault()})});
 })();
